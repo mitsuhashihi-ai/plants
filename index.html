@@ -34,8 +34,10 @@ input,select{font-family:inherit;}
 #list{max-width:520px;margin:0 auto;padding:16px 14px 0;}
 
 /* カード */
-.card{background:#fff;border-radius:14px;margin-bottom:10px;border:1px solid #e8ede4;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden;}
+.card{background:#fff;border-radius:14px;margin-bottom:10px;border:1px solid #e8ede4;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden;transition:background .3s,border-color .3s;}
 .card.overdue{border-color:#f0b8b8;box-shadow:0 2px 8px rgba(192,64,64,.08);}
+.card.watered{background:#edf7f1;border-color:#8ed4b0;}
+.card.watered .card-actions{border-top-color:#c0e8d0;}
 .card-top{display:flex;align-items:center;padding:14px 14px 10px;gap:12px;}
 .card-emoji-wrap{position:relative;flex-shrink:0;}
 .card-emoji{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;}
@@ -297,14 +299,16 @@ function render(){
     const lastFert=(fertLog[p.id]||[])[0];
     const fertStatus=p.fertInterval>0?statusOf(p.fertInterval,lastFert?.date):null;
 
+    const wateredToday = lastW === globalDate;
     const lastWText=lastW?`最終水やり: ${lastW}（${diff===0?"今日":diff+"日前"}）`:"水やり未記録";
     const daysLeftText=(daysLeft!==null&&daysLeft>0)?`<span style="color:#bbb;margin-left:6px">→ あと${daysLeft}日</span>`:"";
     const fertText=lastFert?`<span>🌿 施肥: ${lastFert.date}（${lastFert.type}）</span>`:"";
     const photoText=photoCount>0?`<span>📷 ${photoCount}枚</span>`:"";
     const fertBadge=fertStatus==="overdue"?`<div class="fert-badge">施肥時期</div>`:"";
+    const wateredChip=wateredToday?`<div style="font-size:11px;font-weight:bold;color:#1a6b3c;background:#c0e8d0;padding:3px 8px;border-radius:20px;">✓ 水やり済</div>`:"";
 
     html+=`
-<div class="card${status==="overdue"?" overdue":""}" id="card-${p.id}">
+<div class="card${status==="overdue"&&!wateredToday?" overdue":""}${wateredToday?" watered":""}" id="card-${p.id}">
   <div class="card-top" onclick="openDetail(${p.id})">
     <div class="card-emoji-wrap">
       <div class="card-emoji" style="background:${gc.bg}">${p.emoji}</div>
@@ -316,14 +320,14 @@ function render(){
       <div class="card-meta">${fertText}${photoText}</div>
     </div>
     <div class="card-right">
-      <div class="status-badge" style="color:${st.color};background:${st.bg}">${st.label}</div>
+      ${wateredChip || `<div class="status-badge" style="color:${st.color};background:${st.bg}">${st.label}</div>`}
       ${fertBadge}
     </div>
   </div>
   <div class="card-actions">
-    <button class="act-water${lastW===today()?" done":""}" onclick="doWater(${p.id})">${lastW===today()?"✅ 水やり済":"💧 水やり"}</button>
-    <button class="act-liq${lastFert&&lastFert.date===today()&&lastFert.type==="リキダス"?" done":""}"   onclick="doFert(${p.id},'リキダス')">${lastFert&&lastFert.date===today()&&lastFert.type==="リキダス"?"✅ リキダス":"🌿 リキダス"}</button>
-    <button class="act-hypo${lastFert&&lastFert.date===today()&&lastFert.type==="ハイポネックス"?" done":""}"  onclick="doFert(${p.id},'ハイポネックス')">${lastFert&&lastFert.date===today()&&lastFert.type==="ハイポネックス"?"✅ ハイポネ":"✨ ハイポネ"}</button>
+    <button class="act-water${wateredToday?" done":""}" onclick="doWater(${p.id})">${wateredToday?"✓ 水やり済":"💧 水やり"}</button>
+    <button class="act-liq${lastFert&&lastFert.date===globalDate&&lastFert.type==="リキダス"?" done":""}"   onclick="doFert(${p.id},'リキダス')">${lastFert&&lastFert.date===globalDate&&lastFert.type==="リキダス"?"✓ リキダス":"🌿 リキダス"}</button>
+    <button class="act-hypo${lastFert&&lastFert.date===globalDate&&lastFert.type==="ハイポネックス"?" done":""}"  onclick="doFert(${p.id},'ハイポネックス')">${lastFert&&lastFert.date===globalDate&&lastFert.type==="ハイポネックス"?"✓ ハイポネ":"✨ ハイポネ"}</button>
     <button class="act-photo" onclick="openDetail(${p.id},'photo')">📷</button>
   </div>
 </div>`;
