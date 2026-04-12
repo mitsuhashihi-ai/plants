@@ -141,6 +141,12 @@ select.input-base{background:#fff;}
       <div class="header-title">🌿 植物日記</div>
       <button class="supply-btn" onclick="openSupply()">🧴 肥料管理</button>
     </div>
+    <!-- グローバル日付セレクター -->
+    <div style="margin-top:12px;display:flex;align-items:center;gap:8px;">
+      <span style="font-size:12px;opacity:.85;">📅 記録日：</span>
+      <input type="date" id="global-date" style="border:none;border-radius:8px;padding:5px 10px;font-size:13px;font-family:inherit;color:#1a3a2a;background:rgba(255,255,255,.9);flex:1;max-width:160px;" onchange="setGlobalDate(this.value)"/>
+      <button onclick="resetGlobalDate()" style="font-size:11px;background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:12px;padding:4px 10px;font-family:inherit;">今日に戻す</button>
+    </div>
     <div id="urgent-badge" class="urgent-badge" style="display:none"></div>
   </div>
 </div>
@@ -352,33 +358,51 @@ function render(){
   document.getElementById("list").innerHTML=html;
 }
 
+// ========== グローバル日付 ==========
+let globalDate=today();
+function setGlobalDate(v){
+  globalDate=v;
+  // 今日でなければバッジ表示
+  const isToday=v===today();
+  document.getElementById("global-date").style.background=isToday?"rgba(255,255,255,.9)":"rgba(255,220,100,.95)";
+}
+function resetGlobalDate(){
+  globalDate=today();
+  document.getElementById("global-date").value=today();
+  document.getElementById("global-date").style.background="rgba(255,255,255,.9)";
+}
+
 // ========== アクション ==========
 function doWater(id){
-  if(water[id]===today()){
-    // 今日記録済み → 取り消し
+  if(water[id]){
     water[id]=null;save();
     showToast("水やりの記録を取り消しました↩️");
   } else {
-    water[id]=today();save();
+    water[id]=globalDate;save();
     const p=plants.find(x=>x.id===id);
-    showToast(`${p.emoji} ${p.name} に水やり記録しました！`);
+    const dateLabel=globalDate===today()?"今日":globalDate;
+    showToast(`${p.emoji} ${p.name} の水やりを記録しました（${dateLabel}）`);
   }
   render();
   if(openPlantId===id)renderDetail();
 }
 function doFert(id,type){
-  const todayFert=(fertLog[id]||[]).find(f=>f.date===today()&&f.type===type);
-  if(todayFert){
-    // 今日の同じ種類の施肥が既にある → 取り消し
-    fertLog[id]=(fertLog[id]||[]).filter(f=>!(f.date===today()&&f.type===type));
+  const existing=(fertLog[id]||[]).find(f=>f.type===type);
+  if(existing){
+    let removed=false;
+    fertLog[id]=(fertLog[id]||[]).filter(f=>{
+      if(!removed&&f.type===type){removed=true;return false;}
+      return true;
+    });
     save();
-    showToast(`${type}の記録を取り消しました↩️`);
+    showToast(`${type}の最新記録を取り消しました↩️`);
   } else {
     if(!fertLog[id])fertLog[id]=[];
-    fertLog[id].unshift({id:Date.now(),date:today(),type,memo:""});
+    fertLog[id].unshift({id:Date.now(),date:globalDate,type,memo:""});
     save();
     const p=plants.find(x=>x.id===id);
-    showToast(`${p.emoji} ${p.name} に ${type} を記録しました🌿`);
+    const dateLabel=globalDate===today()?"今日":globalDate;
+    showToast(`${p.emoji} ${p.name} に ${type} を記録しました（${dateLabel}）🌿`);
   }
   render();
   if(openPlantId===id)renderDetail();
@@ -584,6 +608,7 @@ function addSupply(){
 }
 
 // ========== 初期描画 ==========
+document.getElementById("global-date").value=today();
 render();
 </script>
 </body>
